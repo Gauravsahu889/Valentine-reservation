@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Will you be my Valentine?</title>
+
+  <!-- Confetti library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg1: #ffd6e7;
+      --bg2: #ffeef6;
+      --card: #ffffffdd;
+      --yes: #ff3b7a;
+      --yesHover: #ff1f68;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* FLOATING HEARTS BACKGROUND */
+    .floating-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .heart-particle {
+      position: absolute;
+      font-size: 20px;
+      animation: float 8s ease-in-out infinite;
+      opacity: 0;
+    }
+
+    @keyframes float {
+      0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0;
+      }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% {
+        transform: translateY(-100px) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* FULL-SCREEN CONFETTI CANVAS */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .card {
+      width: min(720px, 92vw);
+      padding: 30px 26px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 20px 70px rgba(0,0,0,.18);
+      position: relative;
+      z-index: 10;
+      animation: cardEntrance 0.6s ease-out;
+    }
+
+    @keyframes cardEntrance {
+      from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* PROGRESS BAR */
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #f0f0f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--yes), #ff6b9d);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .art {
+      width: min(220px, 70vw);
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 12px 16px rgba(0,0,0,.15));
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 42px);
+      margin: 12px 0 18px;
+      animation: fadeInUp 0.6s ease-out 0.2s backwards;
+      line-height: 1.3;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .question-section {
+      display: none;
+      animation: fadeInUp 0.6s ease-out;
+    }
+
+    .question-section.active {
+      display: block;
+    }
+
+    .button-zone {
+      position: relative;
+      width: min(520px, 92%);
+      height: 150px;
+      margin: 20px auto;
+      touch-action: none;
+    }
+
+    button {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 16px 32px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.16);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: all .3s ease;
+    }
+
+    button:active {
+      transform: translateY(-50%) scale(0.95);
+    }
+
+    .yes-choice {
+      left: 18%;
+      background: var(--yes);
+      color: #fff;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .yes-choice:hover { 
+      background: var(--yesHover);
+      box-shadow: 0 12px 30px rgba(255, 59, 122, 0.4);
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 10px 24px rgba(0,0,0,.16); }
+      50% { box-shadow: 0 12px 30px rgba(255, 59, 122, 0.5); }
+    }
+
+    .no-choice {
+      left: 62%;
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .no-choice:hover {
+      background: #d1d5db;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: .7;
+      animation: fadeIn 0.5s ease-out 0.8s backwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: .7; }
+    }
+
+    /* RESERVATION CONFIRMATION */
+    .reservation {
+      display: none;
+      animation: zoomIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes zoomIn {
+      from {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .reservation h2 {
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 20px 0;
+      background: linear-gradient(135deg, var(--yes), #ff6b9d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .reservation-card {
+      background: linear-gradient(135deg, #fff, #fff5f8);
+      border: 3px solid var(--yes);
+      border-radius: 16px;
+      padding: 24px;
+      margin: 20px auto;
+      max-width: 400px;
+      box-shadow: 0 8px 24px rgba(255, 59, 122, 0.2);
+      animation: fadeInUp 0.6s ease-out 0.3s backwards;
+    }
+
+    .reservation-details {
+      margin: 16px 0;
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .reservation-details strong {
+      color: var(--yes);
+      font-size: 20px;
+    }
+
+    .checkmark {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--yes);
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.6s backwards;
+    }
+
+    @keyframes scaleIn {
+      from { transform: scale(0) rotate(-180deg); }
+      to { transform: scale(1) rotate(0deg); }
+    }
+
+    .checkmark svg {
+      width: 50px;
+      height: 50px;
+      stroke: white;
+      stroke-width: 3;
+      fill: none;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: drawCheck 0.6s ease-out 1s forwards;
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .romantic-message {
+      font-size: 16px;
+      color: #666;
+      margin-top: 20px;
+      font-style: italic;
+      animation: fadeIn 0.6s ease-out 1.2s backwards;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Floating hearts background -->
+  <div class="floating-hearts" id="floatingHearts"></div>
+  
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="card">
+    <!-- Progress Bar -->
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- ANIMAL WITH HEART -->
+    <svg class="art" viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="fur" x1="0" x2="1">
+          <stop offset="0" stop-color="#f7c7a1"/>
+          <stop offset="1" stop-color="#f2a97b"/>
+        </linearGradient>
+        <linearGradient id="heart" x1="0" x2="1">
+          <stop offset="0" stop-color="#ff4d7d"/>
+          <stop offset="1" stop-color="#ff1f68"/>
+        </linearGradient>
+      </defs>
+
+      <path d="M250 50 C250 33 270 25 282 38
+               C294 25 314 33 314 50
+               C314 78 282 92 282 106
+               C282 92 250 78 250 50Z"
+            fill="url(#heart)"/>
+
+      <path d="M90 120 C90 70 140 40 190 60
+               C240 40 290 70 290 120
+               C290 180 240 210 190 210
+               C140 210 90 180 90 120Z"
+            fill="url(#fur)"/>
+
+      <path d="M110 92 L95 55 L140 78 Z" fill="#f2a97b"/>
+      <path d="M270 92 L285 55 L240 78 Z" fill="#f2a97b"/>
+
+      <circle cx="160" cy="130" r="8"/>
+      <circle cx="220" cy="130" r="8"/>
+
+      <path d="M190 144 C186 144 182 148 182 152
+               C182 160 190 164 190 170
+               C190 164 198 160 198 152
+               C198 148 194 144 190 144Z"
+            fill="#ff7aa2"/>
+    </svg>
+
+    <!-- Question 1 -->
+    <section class="question-section active" id="question1">
+      <h1>Hey Simran! 💝</h1>
+      <h1>Do you like surprises?</h1>
+      <section class="button-zone" id="zone1">
+        <button id="yesBtn1" class="yes-choice">Yes</button>
+        <button id="noBtn1" class="no-choice">No</button>
+      </section>
+      <div class="hint">"No" button is feeling shy today 😊</div>
+    </section>
+
+    <!-- Question 2 -->
+    <section class="question-section" id="question2">
+      <h1>Perfect! 🌹</h1>
+      <h1>Do you believe in love at first sight?</h1>
+      <section class="button-zone" id="zone2">
+        <button id="yesBtn2" class="yes-choice">Absolutely</button>
+        <button id="noBtn2" class="no-choice">Not really</button>
+      </section>
+      <div class="hint">The "Not really" button is trying to escape! 🏃‍♂️</div>
+    </section>
+
+    <!-- Question 3 -->
+    <section class="question-section" id="question3">
+      <h1>Me too! 💫</h1>
+      <h1>Would you like to make this Valentine's special?</h1>
+      <section class="button-zone" id="zone3">
+        <button id="yesBtn3" class="yes-choice">Yes!</button>
+        <button id="noBtn3" class="no-choice">Maybe</button>
+      </section>
+      <div class="hint">Catch me if you can! 😈</div>
+    </section>
+
+    <!-- Final Question -->
+    <section class="question-section" id="question4">
+      <h1>Here's the real question... 💖</h1>
+      <h1>Simran, will you be my Valentine?</h1>
+      <section class="button-zone" id="zone4">
+        <button id="yesBtn4" class="yes-choice">Yes! 💕</button>
+        <button id="noBtn4" class="no-choice">No</button>
+      </section>
+      <div class="hint">You know what happens to the "No" button 😉</div>
+    </section>
+
+    <!-- Reservation Confirmation -->
+    <section class="reservation" id="reservation">
+      <div class="checkmark">
+        <svg viewBox="0 0 52 52">
+          <path d="M14 27l8 8 16-16"/>
+        </svg>
+      </div>
+      <h2>RESERVATION CONFIRMED! 🎊</h2>
+      <div class="reservation-card">
+        <div class="reservation-details">
+          <strong>Valentine's Date Reserved!</strong><br>
+          📅 February 14, 2026<br>
+          💑 You & Me<br>
+          ❤️ Special Evening Planned<br>
+          ✨ Magical Moments Guaranteed
+        </div>
+      </div>
+      <p class="romantic-message">
+        "I can't wait to spend this special day with you! 💝"
+      </p>
+    </section>
+  </main>
+
+  <script>
+    // FLOATING HEARTS
+    function createFloatingHearts() {
+      const container = document.getElementById('floatingHearts');
+      setInterval(() => {
+        const heart = document.createElement('div');
+        heart.className = 'heart-particle';
+        heart.textContent = Math.random() > 0.5 ? '❤️' : '💕';
+        heart.style.left = Math.random() * 100 + '%';
+        heart.style.animationDelay = '0s';
+        heart.style.animationDuration = (6 + Math.random() * 4) + 's';
+        container.appendChild(heart);
+
+        setTimeout(() => heart.remove(), 10000);
+      }, 1000);
+    }
+    createFloatingHearts();
+
+    // CONFETTI SETUP
+    const confettiCanvas = document.getElementById("confettiCanvas");
+
+    function resizeConfettiCanvas() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+      confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+      confettiCanvas.style.width = "100vw";
+      confettiCanvas.style.height = "100vh";
+    }
+
+    resizeConfettiCanvas();
+    window.addEventListener("resize", resizeConfettiCanvas);
+    window.addEventListener("orientationchange", () => setTimeout(resizeConfettiCanvas, 150));
+
+    const confettiInstance = confetti.create(confettiCanvas, {
+      resize: false,
+      useWorker: true
+    });
+
+    function fullScreenConfetti() {
+      const end = Date.now() + 3000;
+
+      (function frame() {
+        confettiInstance({
+          particleCount: 15,
+          spread: 90,
+          startVelocity: 45,
+          ticks: 200,
+          origin: { x: Math.random(), y: Math.random() * 0.3 }
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+
+      setTimeout(() => {
+        confettiInstance({
+          particleCount: 400,
+          spread: 160,
+          startVelocity: 60,
+          ticks: 250,
+          origin: { x: 0.5, y: 0.5 }
+        });
+      }, 300);
+    }
+
+    // MULTI-QUESTION LOGIC
+    let currentQuestion = 1;
+    const totalQuestions = 4;
+    const progressFill = document.getElementById('progressFill');
+
+    function updateProgress() {
+      const progress = (currentQuestion / totalQuestions) * 100;
+      progressFill.style.width = progress + '%';
+    }
+
+    function nextQuestion() {
+      document.getElementById(`question${currentQuestion}`).classList.remove('active');
+      currentQuestion++;
+      
+      if (currentQuestion <= totalQuestions) {
+        updateProgress();
+        setTimeout(() => {
+          document.getElementById(`question${currentQuestion}`).classList.add('active');
+        }, 300);
+      }
+    }
+
+    function showReservation() {
+      document.getElementById(`question${currentQuestion}`).style.display = 'none';
+      document.getElementById('reservation').style.display = 'block';
+      progressFill.style.width = '100%';
+      resizeConfettiCanvas();
+      fullScreenConfetti();
+    }
+
+    // UTILITY FUNCTIONS
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    let yesScales = [1, 1, 1, 1];
+
+    function growYes(questionNum) {
+      yesScales[questionNum - 1] = Math.min(2.2, yesScales[questionNum - 1] + 0.1);
+      const btn = document.getElementById(`yesBtn${questionNum}`);
+      btn.style.transform = `translateY(-50%) scale(${yesScales[questionNum - 1]})`;
+    }
+
+    function moveNo(px, py, questionNum) {
+      const zone = document.getElementById(`zone${questionNum}`);
+      const noBtn = document.getElementById(`noBtn${questionNum}`);
+      const z = zone.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      let dx = (b.left + b.width / 2) - px;
+      let dy = (b.top + b.height / 2) - py;
+      let mag = Math.hypot(dx, dy) || 1;
+      dx /= mag;
+      dy /= mag;
+
+      let newLeft = (b.left - z.left) + dx * 150;
+      let newTop  = (b.top - z.top) + dy * 150;
+
+      newLeft = clamp(newLeft, 0, z.width - b.width);
+      newTop  = clamp(newTop, 0, z.height - b.height);
+
+      noBtn.style.left = newLeft + "px";
+      noBtn.style.top = newTop + "px";
+      noBtn.style.transform = "none";
+
+      growYes(questionNum);
+    }
+
+    // SETUP EVENT LISTENERS FOR EACH QUESTION
+    for (let i = 1; i <= totalQuestions; i++) {
+      const zone = document.getElementById(`zone${i}`);
+      const yesBtn = document.getElementById(`yesBtn${i}`);
+      const noBtn = document.getElementById(`noBtn${i}`);
+
+      zone.addEventListener("pointermove", (e) => {
+        const b = noBtn.getBoundingClientRect();
+        const d = Math.hypot(
+          (b.left + b.width / 2) - e.clientX,
+          (b.top + b.height / 2) - e.clientY
+        );
+        if (d < 140) moveNo(e.clientX, e.clientY, i);
+      });
+
+      noBtn.addEventListener("click", (e) => e.preventDefault());
+
+      yesBtn.addEventListener("click", () => {
+        if (i === totalQuestions) {
+          showReservation();
+        } else {
+          nextQuestion();
+        }
+      });
+    }
+
+    updateProgress();
+  </script>
+</body>
+</html>
